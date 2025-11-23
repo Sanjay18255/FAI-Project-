@@ -1,0 +1,154 @@
+% Complete LaTeX report for GridWorld RL project
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{longtable}
+\usepackage{amsmath}
+\usepackage{hyperref}
+\usepackage{parskip}
+\usepackage{algorithm2e}
+\usepackage{xcolor}
+
+\title{GridWorld — RL Algorithms in Games\\CS329: Foundations of Artificial Intelligence\\Fall 2025}
+\author{A VSManoj (23110025), N Eshwar Karthikeya (23110215), O Akash (23110225), M Aniruddh Reddy (23110195)}
+\date{\today}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+This project implements and compares three classical tabular reinforcement learning algorithms — Q\-Learning, SARSA, and First\-Visit Monte Carlo — on GridWorld and provides an interactive visualization, analysis scripts that aggregate per-episode CSVs, and reproducible plots. The report summarizes methods, hyperparameters, learning curves (mean $\pm$ std), policy and value visualizations, and convergence analysis.
+\end{abstract}
+
+\section{Introduction}
+Reinforcement Learning (RL) studies how agents learn sequential decision-making via trial-and-error. Our objectives were (1) implement standard tabular RL algorithms, (2) provide an interactive GridWorld environment and visualizations, (3) run headless experiments to collect per-episode CSVs, and (4) analyze and compare learning trends.
+
+\section{Algorithms}
+We implemented three tabular control methods:
+\begin{itemize}
+  \item Q\-Learning (off\-policy TD): update $Q(s,a)\leftarrow Q(s,a) + \alpha\left[r + \gamma \max_{a'} Q(s',a') - Q(s,a)\right]$.
+  \item SARSA (on\-policy TD): update using the action actually taken $Q(s,a)\leftarrow Q(s,a) + \alpha\left[r + \gamma Q(s',a') - Q(s,a)\right]$.
+  \item First\-Visit Monte Carlo: collect full episodes and update first\-visit returns $Q(s,a)\leftarrow Q(s,a) + \alpha\left[G - Q(s,a)\right]$ where $G$ is the return.
+\end{itemize}
+
+\subsection{Pseudocode (Q\-Learning)}
+\begin{algorithm}[H]
+\SetAlgoLined
+Initialize $Q(s,a)$ for all $s,a$\\
+\For{each episode}{
+  $s \leftarrow$ start state\\
+  \While{$s$ not terminal}{
+    Choose $a$ from $s$ with $\epsilon$-greedy on $Q$\\
+    Take action $a$, observe $r,s'$\\
+    $Q(s,a) \leftarrow Q(s,a) + \alpha\left[r + \gamma\max_{a'} Q(s',a') - Q(s,a)\right]$\\
+    $s \leftarrow s'$
+  }
+ }
+ \caption{Q-Learning}
+\end{algorithm}
+
+(Analogous pseudocode for SARSA and Monte Carlo are implemented in the codebase.)
+
+\section{Environments}
+We provide three environment classes for experimentation; GridWorld is used in this report:
+\subsection{GridWorld}
+\begin{itemize}
+  \item Discrete $n\times n$ grid. States are grid cells; actions are Up/Right/Down/Left.
+  \item Rewards: +10 reaching the goal, -0.1 per step, -1 for collisions/obstacles.
+  \item Deterministic transitions; episodes terminate on goal or after a maximum steps limit.
+\end{itemize}
+
+(15-Puzzle and CartPole stubs exist in code for extension; GridWorld was used for main experiments.)
+
+\section{Experimental Setup}
+Hyperparameters are configurable via the UI (or passed to headless runner). Default values used in many runs: $\alpha=0.1$, $\gamma=0.99$, $\epsilon=0.1$, episodes as specified per run. Per-episode CSV export includes: algorithm, episodes, alpha, gamma, epsilon, episode, reward, steps, reached.
+
+\section{Results}
+The analysis script aggregates runs and produces mean and std per episode plots. Place shaded plots under:\\
+\texttt{project/result/figures/avg\_reward\_shaded\_qlearning.png}, etc.\\
+
+\subsection{Summary table}
+Include the aggregated summary table generated from the analysis script:
+\input{project/result/table.tex}
+
+\subsection{Learning curves}
+Below we include the shaded learning curves for each algorithm. Make sure the image files exist at the referenced paths (copy them into \texttt{project/result/figures/}).
+
+% Q-Learning
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[b]{0.48\textwidth}
+    \includegraphics[width=\linewidth]{project/result/figures/avg_reward_shaded_qlearning.png}
+    \caption{Q-Learning — mean reward $\pm$ std}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.48\textwidth}
+    \includegraphics[width=\linewidth]{project/result/figures/avg_steps_shaded_qlearning.png}
+    \caption{Q-Learning — mean steps $\pm$ std}
+  \end{subfigure}
+  \caption{Q-Learning learning curves}
+\end{figure}
+
+% SARSA
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[b]{0.48\textwidth}
+    \includegraphics[width=\linewidth]{project/result/figures/avg_reward_shaded_sarsa.png}
+    \caption{SARSA — mean reward $\pm$ std}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.48\textwidth}
+    \includegraphics[width=\linewidth]{project/result/figures/avg_steps_shaded_sarsa.png}
+    \caption{SARSA — mean steps $\pm$ std}
+  \end{subfigure}
+  \caption{SARSA learning curves}
+\end{figure}
+
+% Monte Carlo
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[b]{0.48\textwidth}
+    \includegraphics[width=\linewidth]{project/result/figures/avg_reward_shaded_montecarlo.png}
+    \caption{Monte Carlo — mean reward $\pm$ std}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.48\textwidth}
+    \includegraphics[width=\linewidth]{project/result/figures/avg_steps_shaded_montecarlo.png}
+    \caption{Monte Carlo — mean steps $\pm$ std}
+  \end{subfigure}
+  \caption{Monte Carlo learning curves}
+\end{figure}
+
+\section{Policy and Value Visualizations}
+The live UI displays best-action arrows and a value heatmap $V(s)=\max_a Q(s,a)$. To include a screenshot of the grid with policy arrows or heatmap, place the screenshot at:\\
+\texttt{project/result/figures/grid_policy_example.png} and include it as:
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.6\linewidth]{project/result/figures/grid_policy_example.png}
+  \caption{Policy overlay (best-action arrows) — example screenshot saved from the UI}
+\end{figure}
+
+\section{Convergence Analysis}
+Convergence was detected by checking the recent window of episodes for a high success rate and stable reward (implementation parameters: window=20, success threshold=0.75, reward std threshold=1.0). The aggregated results (see table) report mean convergence episode and number of runs that converged.
+
+\section{Discussion}
+Across experiments on GridWorld with default hyperparameters, TD methods (Q-Learning, SARSA) converged faster than Monte Carlo for the same sample budget, consistent with expected bootstrap advantages. Key limitations: tabular methods do not scale to large/continuous state spaces; results depend on hyperparameters and layout; more repeats yield better statistical confidence.
+
+\section{Conclusion and Future Work}
+This project provides an interactive platform to prototype tabular RL algorithms and perform reproducible comparisons. Future extensions: epsilon decay scheduling, eligibility traces ($\lambda$), function approximation with neural networks, and experiments on larger domains (CartPole with function approximation).
+
+\section*{Appendix: How to build}
+From the project root (needs \texttt{pdflatex}):
+\begin{verbatim}
+pdflatex report.tex
+pdflatex report.tex
+\end{verbatim}
+
+To generate the table from CSV using Python (optional):
+\begin{verbatim}
+py -3 -c "import pandas as pd; pd.read_csv('project/result/analysis_summary.csv').to_latex('project/result/table.tex', index=False)"
+\end{verbatim}
+
+Make sure your figures are under \texttt{project/result/figures/} with the exact filenames listed in this document.
+
+\end{document}
